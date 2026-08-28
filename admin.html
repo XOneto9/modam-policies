@@ -49,7 +49,7 @@
   <div class="topbar">
     <div>
       <h1>트렌드 레시피 검수</h1>
-      <div class="sub">매일 04:00 생성분. 승인해야 이미지가 만들어지고 앱에 공개됩니다.</div>
+      <div class="sub">매일 04:00 생성분(트렌드 5 + 일반 5). 승인해야 이미지가 만들어지고 앱에 공개됩니다.</div>
     </div>
     <button class="link" id="logout" style="display:none">로그아웃</button>
   </div>
@@ -154,7 +154,9 @@ function ingredientHint(r){
 }
 
 function card(r){
-  const src = r.source_type === 'trend_instagram' ? '<span class="badge insta">인스타</span>' : '<span class="badge yt">유튜브</span>';
+  const src = r.source_type === 'trend_instagram' ? '<span class="badge insta">인스타</span>'
+            : r.source_type === 'trend_youtube' ? '<span class="badge yt">유튜브</span>'
+            : '<span class="badge">일반</span>';
   const gen = r.generation === 'routine' ? '<span class="badge routine">구독 루틴</span>' : r.generation === 'api' ? '<span class="badge api">API</span>' : '';
   const n = r.nutrients || {};
   const ings = (r.ingredients_raw||'').split(',').map(s=>s.trim()).filter(Boolean);
