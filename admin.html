@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>모담 · 트렌드 레시피 검수</title>
+<style>
+  :root { --bg:#faf8f4; --fg:#1f1d1a; --muted:#7a746c; --border:#e6e1d8; --card:#fff; --gold:#d4a84b; --danger:#c0392b; --ok:#2e7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; font-size:15px; line-height:1.5; }
+  .wrap { max-width:760px; margin:0 auto; padding:16px; }
+  h1 { font-size:22px; margin:8px 0 4px; letter-spacing:-.5px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .tabs { display:flex; gap:8px; margin:6px 0 14px; }
+  .tab { flex:1; padding:10px; border-radius:999px; border:1px solid var(--border); background:#fff; font-weight:700; font-size:13px; cursor:pointer; }
+  .tab.on { background:var(--fg); color:#fff; border-color:var(--fg); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#f0ece4; color:var(--muted); }
+  .badge.insta { background:#fde6ef; color:#b0306a; } .badge.yt { background:#fde8e6; color:#b03026; }
+  .badge.api { background:#e8eefb; color:#2f4f9e; } .badge.routine { background:#e6f4ec; color:var(--ok); }
+  .title { font-size:18px; font-weight:800; letter-spacing:-.3px; margin:8px 0 2px; }
+  .meta { color:var(--muted); font-size:12px; }
+  .sec { font-size:12px; font-weight:800; color:var(--muted); margin:14px 0 6px; letter-spacing:.3px; }
+  ul.ing { margin:0; padding:0; list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; }
+  ul.ing li { font-size:14px; padding:4px 0; border-bottom:1px dashed var(--border); }
+  ol.steps { margin:0; padding-left:20px; } ol.steps li { margin-bottom:6px; font-size:14px; }
+  .warn { background:#fff7e6; border:1px solid #f1d9a0; color:#8a5a00; border-radius:10px; padding:8px 10px; font-size:13px; margin-top:10px; }
+  .btns { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  button.act { flex:1; min-width:120px; padding:12px; border-radius:12px; border:1px solid var(--border); background:#fff; font-weight:800; font-size:14px; cursor:pointer; }
+  button.ok { background:var(--fg); color:#fff; border-color:var(--fg); }
+  button.no { color:var(--danger); border-color:#f0c9c5; }
+  button.ghost { color:var(--muted); }
+  button:disabled { opacity:.5; cursor:default; }
+  img.hero { width:100%; max-height:320px; object-fit:cover; border-radius:12px; margin-top:8px; background:#f0ece4; }
+  input { width:100%; padding:12px; border:1px solid var(--border); border-radius:12px; font-size:16px; }
+  .empty { text-align:center; color:var(--muted); padding:40px 0; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--fg); color:#fff; padding:10px 16px; border-radius:999px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.show { opacity:1; }
+  .hint { font-size:12px; color:var(--muted); margin-top:8px; }
+  .nut { display:flex; gap:12px; font-size:12px; color:var(--muted); margin-top:4px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; }
+  .link { color:var(--muted); font-size:12px; background:none; border:none; text-decoration:underline; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>트렌드 레시피 검수</h1>
+      <div class="sub">매일 04:00 생성분. 승인해야 이미지가 만들어지고 앱에 공개됩니다.</div>
+    </div>
+    <button class="link" id="logout" style="display:none">로그아웃</button>
+  </div>
+
+  <div id="login" class="card" style="display:none">
+    <div class="sec">관리자 로그인</div>
+    <input id="email" type="email" placeholder="관리자 이메일" autocomplete="email">
+    <div class="btns"><button class="act ok" id="send">로그인 메일 보내기</button></div>
+    <div id="codeBox" style="display:none">
+      <div class="hint">메일의 <b>로그인 링크</b>를 누르거나, 메일에 적힌 코드를 입력하세요.</div>
+      <input id="code" inputmode="numeric" placeholder="메일의 코드" style="margin-top:8px">
+      <div class="btns"><button class="act ok" id="verify">코드로 로그인</button></div>
+    </div>
+    <div class="hint">이메일 발송은 시간당 2회로 제한돼 있어요. 세션은 브라우저에 유지됩니다.</div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="tabs">
+      <button class="tab on" data-s="pending">대기 <span id="c-pending"></span></button>
+      <button class="tab" data-s="approved">승인됨 <span id="c-approved"></span></button>
+      <button class="tab" data-s="rejected">반려 <span id="c-rejected"></span></button>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL = 'https://kejdhitrelqoogysgcoa.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlamRoaXRyZWxxb29neXNnY29hIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcxMzMwOTUsImV4cCI6MjA5MjcwOTA5NX0.Zfti3wep8rhhAyOWEu5G7M391ldDGyAFtlAJjV2lHL8';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+const $ = (s) => document.querySelector(s);
+let status = 'pending';
+let toastT;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1800); }
+function esc(s){ return (s??'').toString().replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function kst(iso){ try { return new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); } catch { return iso; } }
+
+// ── auth ──────────────────────────────────────────────
+async function refreshAuth(){
+  const { data:{ session } } = await sb.auth.getSession();
+  $('#login').style.display = session ? 'none' : '';
+  $('#app').style.display = session ? '' : 'none';
+  $('#logout').style.display = session ? '' : 'none';
+  if (session) { await loadCounts(); await load(); }
+}
+$('#send').onclick = async () => {
+  const email = $('#email').value.trim();
+  if (!email) return toast('이메일을 입력하세요');
+  $('#send').disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false, emailRedirectTo: location.origin + location.pathname } });
+  $('#send').disabled = false;
+  if (error) return toast('발송 실패: ' + error.message);
+  $('#codeBox').style.display = '';
+  toast('메일을 보냈어요');
+};
+$('#verify').onclick = async () => {
+  const email = $('#email').value.trim(), token = $('#code').value.trim();
+  if (!email || !token) return toast('이메일과 코드를 입력하세요');
+  const { error } = await sb.auth.verifyOtp({ email, token, type:'email' });
+  if (error) return toast('코드 오류: ' + error.message);
+  await refreshAuth();
+};
+$('#logout').onclick = async () => { await sb.auth.signOut(); await refreshAuth(); };
+sb.auth.onAuthStateChange((_e, session) => { if (session) refreshAuth(); });
+
+// ── data ──────────────────────────────────────────────
+async function rpc(fn, args){
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) {
+    if (/forbidden|42501/.test(error.message)) throw new Error('관리자 계정이 아니에요');
+    throw new Error(error.message);
+  }
+  return data;
+}
+async function loadCounts(){
+  for (const s of ['pending','approved','rejected']) {
+    try { const d = await rpc('admin_trend_queue', { p_status: s }); $('#c-'+s).textContent = d.length ? `(${d.length})` : ''; }
+    catch(e){ $('#c-'+s).textContent=''; }
+  }
+}
+async function load(){
+  const list = $('#list');
+  list.innerHTML = '<div class="empty">불러오는 중…</div>';
+  let rows;
+  try { rows = await rpc('admin_trend_queue', { p_status: status }); }
+  catch(e){ list.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (!rows.length) { list.innerHTML = '<div class="empty">비어 있어요 🎉</div>'; return; }
+  list.innerHTML = rows.map(card).join('');
+  list.querySelectorAll('button[data-act]').forEach(b => b.onclick = () => act(b.dataset.id, b.dataset.act, b));
+}
+
+// 사람 눈 보조: 조리 단계에 나오지만 재료 목록에 없는 듯한 재료명을 흐릿하게 표시.
+// 한국어 조사 때문에 완벽하지 않다 — 판정은 사람이 한다.
+function ingredientHint(r){
+  const names = (r.ingredients_raw||'').split(',').map(s => s.replace(/[\d.]+\s*(g|ml|개|장|큰술|작은술|컵)?.*$/,'').replace(/\(.*?\)/g,'').trim()).filter(Boolean);
+  const steps = (r.steps||[]).map(s => s.text||'').join(' ');
+  const missing = names.filter(n => n.length >= 2 && !steps.includes(n.slice(0, Math.min(2, n.length))));
+  return missing.length ? `재료 목록엔 있는데 조리 단계에 안 보이는 재료: ${missing.map(esc).join(', ')}` : '';
+}
+
+function card(r){
+  const src = r.source_type === 'trend_instagram' ? '<span class="badge insta">인스타</span>' : '<span class="badge yt">유튜브</span>';
+  const gen = r.generation === 'routine' ? '<span class="badge routine">구독 루틴</span>' : r.generation === 'api' ? '<span class="badge api">API</span>' : '';
+  const n = r.nutrients || {};
+  const ings = (r.ingredients_raw||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const steps = (r.steps||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0));
+  const img = r.image_url || r.thumbnail_url;
+  const hint = ingredientHint(r);
+  let btns = '';
+  if (status === 'pending') btns = `<button class="act ok" data-act="approved" data-id="${r.id}">승인 → 이미지 생성</button><button class="act no" data-act="rejected" data-id="${r.id}">반려</button>`;
+  else if (status === 'approved') btns = `<button class="act ghost" data-act="regen_image" data-id="${r.id}">이미지 다시 생성</button><button class="act no" data-act="rejected" data-id="${r.id}">반려로</button>`;
+  else btns = `<button class="act ghost" data-act="pending" data-id="${r.id}">대기로 되돌리기</button>`;
+  return `<div class="card">
+    <div class="row">${src}${gen}<span class="badge">${esc(r.dish_category||'-')}</span><span class="badge">${r.age_min_months}~${r.age_max_months}개월</span><span class="meta">${kst(r.created_at)}</span></div>
+    <div class="title">${esc(r.title)}</div>
+    <div class="meta">시드: ${esc(r.seed?.name||'-')}${r.image_status ? ` · 이미지 ${esc(r.image_status)}` : ''}${r.review_reason ? ` · 사유: ${esc(r.review_reason)}` : ''}</div>
+    <div class="nut"><span>${n.kcal??'-'} kcal</span><span>단백질 ${n.protein_g??'-'}g</span><span>나트륨 ${n.sodium_mg??'-'}mg</span></div>
+    ${img ? `<img class="hero" src="${esc(img)}" loading="lazy">` : ''}
+    <div class="sec">재료 (${ings.length})</div>
+    <ul class="ing">${ings.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
+    <div class="sec">조리법 (${steps.length})</div>
+    <ol class="steps">${steps.map(s=>`<li>${esc((s.text||'').replace(/^\d+\.\s*/,''))}</li>`).join('')}</ol>
+    ${hint ? `<div class="warn">${hint}</div>` : ''}
+    <div class="btns">${btns}</div>
+  </div>`;
+}
+
+async function act(id, verdict, btn){
+  let reason = null;
+  if (verdict === 'rejected') { reason = prompt('반려 사유(선택)'); if (reason === null) return; }
+  btn.disabled = true;
+  try {
+    const res = await rpc('admin_trend_review', { p_recipe_id: id, p_verdict: verdict, p_reason: reason });
+    if (res?.status !== 'ok') throw new Error(res?.status || '실패');
+    toast({approved:'승인했어요 — 다음 이미지 배치에 들어가요', rejected:'반려했어요', pending:'대기로 되돌렸어요', regen_image:'이미지 재생성 큐에 넣었어요'}[verdict]);
+    await loadCounts(); await load();
+  } catch(e){ toast(e.message); btn.disabled = false; }
+}
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on')); t.classList.add('on');
+  status = t.dataset.s; load();
+});
+refreshAuth();
+</script>
+</body>
+</html>
