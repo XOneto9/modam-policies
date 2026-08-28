@@ -41,6 +41,11 @@
   .hint { font-size:12px; color:var(--muted); margin-top:8px; }
   .nut { display:flex; gap:12px; font-size:12px; color:var(--muted); margin-top:4px; }
   .topbar { display:flex; justify-content:space-between; align-items:center; }
+  .badge.rev { background:#fff2d6; color:#8a5a00; }
+  .diff { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .diff .old { opacity:.55; }
+  .diff h5 { margin:0 0 4px; font-size:11px; color:var(--muted); letter-spacing:.3px; }
+  @media (max-width:520px){ .diff { grid-template-columns:1fr; } }
   .link { color:var(--muted); font-size:12px; background:none; border:none; text-decoration:underline; cursor:pointer; }
 </style>
 </head>
@@ -49,7 +54,7 @@
   <div class="topbar">
     <div>
       <h1>트렌드 레시피 검수</h1>
-      <div class="sub">매일 04:00 생성분(트렌드 5 + 일반 5). 승인해야 이미지가 만들어지고 앱에 공개됩니다.</div>
+      <div class="sub">매일 04:00 생성분(트렌드 5 + 일반 5 + 기존 레시피 개선안). 승인해야 이미지가 만들어지고 앱에 공개됩니다.</div>
     </div>
     <button class="link" id="logout" style="display:none">로그아웃</button>
   </div>
@@ -163,10 +168,42 @@ function card(r){
   const steps = (r.steps||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0));
   const img = r.image_url || r.thumbnail_url;
   const hint = ingredientHint(r);
+  const isRev = !!r.revision_of;
+  const o = r.original || null;
   let btns = '';
-  if (status === 'pending') btns = `<button class="act ok" data-act="approved" data-id="${r.id}">승인 → 이미지 생성</button><button class="act no" data-act="rejected" data-id="${r.id}">반려</button>`;
+  if (isRev) {
+    if (status === 'pending') btns = `<button class="act ok" data-act="approved" data-id="${r.id}">개선안 적용(기존 레시피 갱신)</button><button class="act no" data-act="rejected" data-id="${r.id}">반려</button>`;
+    else if (status === 'approved') btns = `<span class="meta">${r.applied_at ? '기존 레시피에 적용됨 · ' + kst(r.applied_at) : ''}</span>`;
+    else btns = `<button class="act ghost" data-act="pending" data-id="${r.id}">대기로 되돌리기</button>`;
+  } else if (status === 'pending') btns = `<button class="act ok" data-act="approved" data-id="${r.id}">승인 → 이미지 생성</button><button class="act no" data-act="rejected" data-id="${r.id}">반려</button>`;
   else if (status === 'approved') btns = `<button class="act ghost" data-act="regen_image" data-id="${r.id}">이미지 다시 생성</button><button class="act no" data-act="rejected" data-id="${r.id}">반려로</button>`;
   else btns = `<button class="act ghost" data-act="pending" data-id="${r.id}">대기로 되돌리기</button>`;
+
+  if (isRev) {
+    const oIngs = (o?.ingredients_raw||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const oSteps = (o?.steps||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0));
+    const oImg = o?.image_url || o?.thumbnail_url;
+    return `<div class="card">
+      <div class="row"><span class="badge rev">개선안</span><span class="badge">${esc(r.dish_category||'-')}</span><span class="badge">${r.age_min_months}~${r.age_max_months}개월</span><span class="meta">${kst(r.created_at)}</span></div>
+      <div class="title">${esc(r.title)}</div>
+      <div class="meta">기존 레시피: <b>${esc(o?.title||'(원본 없음)')}</b> · ${esc(o?.source_type||'')} · ${o ? `${o.age_min_months}~${o.age_max_months}개월` : ''}</div>
+      ${r.revision_reason ? `<div class="warn">개선 이유: ${esc(r.revision_reason)}</div>` : ''}
+      ${oImg ? `<img class="hero" src="${esc(oImg)}" loading="lazy">` : ''}
+      <div class="sec">재료</div>
+      <div class="diff">
+        <div class="old"><h5>기존 (${oIngs.length})</h5><ul class="ing" style="grid-template-columns:1fr">${oIngs.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>
+        <div><h5>개선안 (${ings.length})</h5><ul class="ing" style="grid-template-columns:1fr">${ings.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>
+      </div>
+      <div class="sec">조리법</div>
+      <div class="diff">
+        <div class="old"><h5>기존 (${oSteps.length})</h5><ol class="steps">${oSteps.map(s=>`<li>${esc((s.text||'').replace(/^\d+\.\s*/,''))}</li>`).join('')}</ol></div>
+        <div><h5>개선안 (${steps.length})</h5><ol class="steps">${steps.map(s=>`<li>${esc((s.text||'').replace(/^\d+\.\s*/,''))}</li>`).join('')}</ol></div>
+      </div>
+      <div class="nut"><span>${n.kcal??'-'} kcal</span><span>단백질 ${n.protein_g??'-'}g</span><span>나트륨 ${n.sodium_mg??'-'}mg</span>${o?.nutrients ? `<span class="old">(기존 ${o.nutrients.kcal??'-'} kcal · Na ${o.nutrients.sodium_mg??'-'}mg)</span>` : ''}</div>
+      ${hint ? `<div class="warn">${hint}</div>` : ''}
+      <div class="btns">${btns}</div>
+    </div>`;
+  }
   return `<div class="card">
     <div class="row">${src}${gen}<span class="badge">${esc(r.dish_category||'-')}</span><span class="badge">${r.age_min_months}~${r.age_max_months}개월</span><span class="meta">${kst(r.created_at)}</span></div>
     <div class="title">${esc(r.title)}</div>
@@ -189,7 +226,7 @@ async function act(id, verdict, btn){
   try {
     const res = await rpc('admin_trend_review', { p_recipe_id: id, p_verdict: verdict, p_reason: reason });
     if (res?.status !== 'ok') throw new Error(res?.status || '실패');
-    toast({approved:'승인했어요 — 다음 이미지 배치에 들어가요', rejected:'반려했어요', pending:'대기로 되돌렸어요', regen_image:'이미지 재생성 큐에 넣었어요'}[verdict]);
+    toast(res.verdict === 'applied' ? '기존 레시피에 적용했어요' : {approved:'승인했어요 — 다음 이미지 배치에 들어가요', rejected:'반려했어요', pending:'대기로 되돌렸어요', regen_image:'이미지 재생성 큐에 넣었어요'}[verdict]);
     await loadCounts(); await load();
   } catch(e){ toast(e.message); btn.disabled = false; }
 }
