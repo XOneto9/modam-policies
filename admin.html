@@ -93,6 +93,8 @@ let status = 'pending';
 let toastT;
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1800); }
 function esc(s){ return (s??'').toString().replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const IMG_LABEL = { pending:'이미지 없음(승인 후 생성)', generating:'이미지 생성 중', ready:'이미지 완료', failed:'이미지 실패(재시도 대기)' };
+function imgLabel(st){ return IMG_LABEL[st] || ('이미지 ' + st); }
 function kst(iso){ try { return new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); } catch { return iso; } }
 
 // ── auth ──────────────────────────────────────────────
@@ -207,7 +209,7 @@ function card(r){
   return `<div class="card">
     <div class="row">${src}${gen}<span class="badge">${esc(r.dish_category||'-')}</span><span class="badge">${r.age_min_months}~${r.age_max_months}개월</span><span class="meta">${kst(r.created_at)}</span></div>
     <div class="title">${esc(r.title)}</div>
-    <div class="meta">시드: ${esc(r.seed?.name||'-')}${r.image_status ? ` · 이미지 ${esc(r.image_status)}` : ''}${r.review_reason ? ` · 사유: ${esc(r.review_reason)}` : ''}</div>
+    <div class="meta">시드: ${esc(r.seed?.name||'-')}${r.image_status ? ` · ${esc(imgLabel(r.image_status))}` : ''}${r.review_reason ? ` · 사유: ${esc(r.review_reason)}` : ''}</div>
     <div class="nut"><span>${n.kcal??'-'} kcal</span><span>단백질 ${n.protein_g??'-'}g</span><span>나트륨 ${n.sodium_mg??'-'}mg</span></div>
     ${img ? `<img class="hero" src="${esc(img)}" loading="lazy">` : ''}
     <div class="sec">재료 (${ings.length})</div>
